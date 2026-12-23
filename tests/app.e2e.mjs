@@ -22,7 +22,7 @@ const IPHONE = pw.devices["iPhone 14"], ANDROID = pw.devices["Pixel 7"], errs = 
 const DOB = addDays(addMonths(today(), -11), -3);
 
 async function phone(who, { device = ENGINE === "webkit" ? IPHONE : ANDROID, standalone = true, url = web.url, permissions } = {}) {
-  const ctx = await browser.newContext({ ...device, locale: "vi-VN", timezoneId: "Asia/Ho_Chi_Minh", acceptDownloads: true, ...(permissions ? { permissions } : {}) });
+  const ctx = await browser.newContext({ locale: "vi-VN", ...device, timezoneId: "Asia/Ho_Chi_Minh", acceptDownloads: true, ...(permissions ? { permissions } : {}) });
   if (standalone) await ctx.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); });
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errs.push(`${who}: ${e.stack}`)); p.on("console", (m) => { if (m.type() === "error" && !/ERR_|Failed to load|Could not connect|access control/i.test(m.text())) errs.push(`${who}: ${m.text()}`); });
@@ -117,11 +117,36 @@ const TESTS = {
     script.clear();
     const link = `${web.url}#gd=ABCD-EFGH-JKMN-PQRS`;
     const i = await phone("iPhone", { device: IPHONE, standalone: false, url: link });
-    await i.p.sees("Cài Sổ của bé"); await i.p.sees("Kéo bảng lên, chạm Thêm vào Màn hình chính"); assert.match(i.p.url(), /#gd=ABCD-EFGH-JKMN-PQRS$/, "giữ mã trên địa chỉ để biểu tượng mở đúng sổ");
+    await i.p.sees("Cài Sổ của bé"); await i.p.sees(/chạm Thêm vào Màn hình chính/); assert.match(i.p.url(), /#gd=ABCD-EFGH-JKMN-PQRS$/, "giữ mã trên địa chỉ để biểu tượng mở đúng sổ");
     assert.match(await i.p.evaluate(() => document.cookie), /gd=ABCDEFGHJKMNPQRS/); assert.equal(await i.p.locator("link[rel=manifest]").count(), 0); await i.ctx.close();
     const n = await phone("Android", { device: ANDROID, standalone: false, url: link }); await n.p.sees("Cài Sổ của bé"); await n.p.sees("Chạm nút ba chấm ở góc trên bên phải Chrome"); assert.equal(await n.p.locator("link[rel=manifest]").count(), 1); await n.ctx.close();
     const z = await phone("Zalo", { device: { ...ANDROID, userAgent: ANDROID.userAgent + " Zalo android/24121 ZaloTheme/light" }, standalone: false, url: link }); await z.p.sees("Link đang mở bên trong Zalo"); assert.match(await z.p.getByRole("link", { name: "Mở bằng Chrome" }).getAttribute("href"), /^intent:\/\/.*#gd=ABCD-EFGH-JKMN-PQRS#Intent;scheme=https;package=com\.android\.chrome;end$/); await z.ctx.close();
     const c = await phone("Máy tính", { device: { viewport: { width: 1280, height: 800 } }, standalone: false }); await c.p.sees("Lập sổ mới"); await c.ctx.close();
+  },
+  async "hướng dẫn cài đúng với từng đời máy, đúng tiếng của máy"() {
+    script.clear();
+    const link = `${web.url}#gd=ABCD-EFGH-JKMN-PQRS`, ios = (v) => `Mozilla/5.0 (iPhone; CPU iPhone OS ${v > 18 ? "18_7" : v + "_5"} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/${v}.1 Mobile/15E148 Safari/604.1`;
+    const droid = (v) => `Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/${v}.0.0.0 Mobile Safari/537.36`;
+    for (const [device, userAgent, locale, steps] of [
+      [IPHONE, ios(27), "vi-VN", ["Chạm nút ba vạch ở đầu thanh địa chỉ", "Chạm Chia sẻ", "Chạm Xem thêm", "chạm Thêm vào Màn hình chính", "Để nguyên nút gạt màu xanh, chạm Thêm"]],
+      [IPHONE, ios(27), "en-US", ["Chạm nút ba vạch ở đầu thanh địa chỉ", "Chạm Share", "Chạm View More", "chạm Add to Home Screen", "chạm Add"]],
+      [IPHONE, ios(26), "vi-VN", ["Chạm nút ba chấm ở góc dưới bên phải", "Chạm Chia sẻ", "Chạm Xem thêm", "chạm Thêm vào Màn hình chính", "chạm Thêm"]],
+      [IPHONE, ios(18), "vi-VN", ["Chạm nút Chia sẻ ở giữa thanh dưới", "chạm Thêm vào Màn hình chính", "Chạm Thêm"]],
+      [ANDROID, droid(152), "vi-VN", ["Chạm nút ba chấm ở góc trên bên phải Chrome", "chạm Cài đặt và tạo lối tắt", "Chạm Cài đặt"]],
+      [ANDROID, droid(143), "vi-VN", ["Chạm nút ba chấm ở góc trên bên phải Chrome", "chạm Thêm vào màn hình chính", "Chạm Cài đặt"]],
+    ]) {
+      const x = await phone("Máy", { device: { ...device, userAgent, locale }, standalone: false, url: link }); await x.p.sees("Cài Sổ của bé"); await x.p.sees(steps[0]);
+      const got = await x.p.locator(".steps li > p").evaluateAll((l) => l.map((p) => [...p.childNodes].filter((n) => n.nodeName !== "SMALL").map((n) => n.textContent).join("")));
+      assert.equal(got.length, steps.length, got.join(" / ")); steps.forEach((t, i) => assert.ok(got[i].includes(t), `${userAgent}: bước ${i + 1} là "${got[i]}"`)); await x.ctx.close();
+    }
+    const z = await phone("Zalo iPhone", { device: { ...IPHONE, userAgent: ios(27).replace(/Version\/\S+ /, "") + " Zalo iOS/650" }, standalone: false, url: link }); await z.p.sees("Link đang mở bên trong Zalo");
+    assert.match(await z.p.getByRole("link", { name: "Mở bằng Safari" }).getAttribute("href"), /^x-safari-https:\/\/.*#gd=ABCD-EFGH-JKMN-PQRS$/); await z.ctx.close();
+  },
+  async "Android cho cài thì hiện một nút, bấm là gọi bảng cài của máy"() {
+    script.clear();
+    const { ctx, p } = await phone("Android", { device: ANDROID, standalone: false, url: `${web.url}#gd=ABCD-EFGH-JKMN-PQRS` }); await p.getByRole("button", { name: "Đang chuẩn bị…" }).waitFor();
+    await p.evaluate(() => { const e = new Event("beforeinstallprompt", { cancelable: true }); e.prompt = () => { window.hoi = 1; }; e.userChoice = Promise.resolve({ outcome: "accepted" }); dispatchEvent(e); });
+    await p.tap2("Cài app"); assert.equal(await p.evaluate(() => window.hoi), 1); await p.evaluate(() => dispatchEvent(new Event("appinstalled"))); await p.sees("Đã cài xong."); await ctx.close();
   },
   async "app trên màn hình chính iPhone lấy mã từ cookie"() {
     script.clear();

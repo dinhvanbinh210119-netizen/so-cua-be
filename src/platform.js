@@ -12,6 +12,10 @@ export const browser = /CriOS/.test(ua) ? "chrome-ios" : /FxiOS|EdgiOS|OPiOS|OPT
 // Từ iOS 26 Safari ghi "Version/26", còn phần "OS 18_" thì đứng yên.
 export const iosVersion = +(/Version\/(\d+)/.exec(ua)?.[1] || /OS (\d+)_/.exec(ua)?.[1] || 0);
 
+export const chromeVersion = +(/Chrome\/(\d+)/.exec(ua)?.[1] || 0);
+// Tên nút trong hướng dẫn phải khớp chữ trên máy: điện thoại để tiếng Việt thì ghi tiếng Việt, còn lại ghi tiếng Anh.
+export const phoneVi = /^vi/i.test(navigator.language || "vi");
+
 export const installed = () => matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches || navigator.standalone === true;
 
 // Android báo khi có thể cài bằng một nút

@@ -36,5 +36,9 @@ import menu from "lucide-static/icons/menu.svg";
 import book from "lucide-static/icons/book-open.svg";
 import sun from "lucide-static/icons/sun.svg";
 import heart from "lucide-static/icons/heart-pulse.svg";
+import lines from "lucide-static/icons/text-align-start.svg";
+import down from "lucide-static/icons/chevron-down.svg";
+import glasses from "lucide-static/icons/glasses.svg";
+import bookmark from "lucide-static/icons/bookmark.svg";
 
-export const ICONS = { house, ruler, plus, syringe, list, footprints, thermometer, utensils, pill, fileDown, users, settings, info, left, right, check, x, cloudCheck, cloudOff, refresh, calendar, pencil, trash, alert, phone, copy, link, more, moreV, squarePlus, share, compass, install: installIcon, menu, book, sun, heart };
+export const ICONS = { house, ruler, plus, syringe, list, footprints, thermometer, utensils, pill, fileDown, users, settings, info, left, right, check, x, cloudCheck, cloudOff, refresh, calendar, pencil, trash, alert, phone, copy, link, more, moreV, squarePlus, share, compass, install: installIcon, menu, book, sun, heart, lines, down, glasses, bookmark };
