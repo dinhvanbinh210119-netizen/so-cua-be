@@ -1,0 +1,29 @@
+{
+  "name": "Sổ của bé",
+  "short_name": "Sổ của bé",
+  "description": "Cân đo, tiêm chủng, mốc phát triển, ốm đau, ăn uống và vitamin của bé, cả nhà cùng ghi.",
+  "lang": "vi",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": ["health", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "screenshots": [
+    { "src": "shots/1-thang-nay.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Việc cần làm trong tháng của bé" },
+    { "src": "shots/2-can-do.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Cân nặng, chiều cao so với chuẩn WHO" },
+    { "src": "shots/3-tiem-chung.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Lịch tiêm chủng" },
+    { "src": "shots/4-moc.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Các mốc phát triển" }
+  ],
+  "shortcuts": [
+    { "name": "Ghi cân đo", "url": "./?ghi=cando" },
+    { "name": "Ghi nhiệt độ, thuốc", "url": "./?ghi=om" },
+    { "name": "Ghi buổi tiêm", "url": "./?ghi=tiem" }
+  ]
+}

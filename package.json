@@ -1,0 +1,22 @@
+{
+  "name": "so-cua-be",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Sổ theo dõi của bé, cài trên điện thoại, cả nhà cùng ghi",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "test:app": "node tests/app.e2e.mjs"
+  },
+  "dependencies": {
+    "@fontsource/barlow": "^5.3.1",
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/playwrite-vn": "^5.3.1",
+    "esbuild": "^0.28.2",
+    "lucide-static": "^1.96.0",
+    "preact": "^11.3.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}
