@@ -45,7 +45,7 @@ export function GrowthLines({ g, m }) {
   const before = (k) => { for (let j = i - 1; j >= 0; j--) if (m.growth[j][k]) return m.growth[j]; };
   return ["w", "l", "h"].filter((k) => g[k]).map((k) => {
     const p = before(k), z = g.z[k], j = z != null && judge(k, z), days = p && diffDays(p.date, g.date);
-    const diff = p && days > 0 ? `${signed(g[k] - p[k], KINDS[k].dec)} ${KINDS[k].unit} sau ${days} ngày` : "";
+    const diff = p && days > 0 ? `${signed(g[k] - p[k], KINDS[k].dec)}\u00a0${KINDS[k].unit} sau ${days} ngày` : "";
     return <Line key={k} label={KINDS[k].t} sub={[j && (j.ok ? percentText(k, z, sex) : j.t), diff].filter(Boolean).join(". ")} tone={j && !j.ok ? "red" : ""} onClick={() => editGrowth(g.id)}>{num(g[k], KINDS[k].dec)} {KINDS[k].unit}</Line>;
   });
 }

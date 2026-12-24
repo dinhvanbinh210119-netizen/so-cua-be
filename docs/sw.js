@@ -1,5 +1,5 @@
 // Giữ toàn bộ app trong máy để mở được khi mất mạng. Có bản mới thì tải nền rồi thay.
-const CACHE = "so-cua-be-7405cf59", FILES = ["./","app-3db76405.js","app-b6e5ce7c.css","manifest.webmanifest","fonts/barlow-condensed-latin-600.woff2","fonts/barlow-condensed-vietnamese-600.woff2","fonts/barlow-latin-400.woff2","fonts/barlow-latin-500.woff2","fonts/barlow-latin-600.woff2","fonts/barlow-vietnamese-400.woff2","fonts/barlow-vietnamese-500.woff2","fonts/barlow-vietnamese-600.woff2","fonts/narrow-h.woff2","icons/apple-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
+const CACHE = "so-cua-be-03815f4b", FILES = ["./","app-9775be9a.js","app-b6e5ce7c.css","manifest.webmanifest","fonts/barlow-condensed-latin-600.woff2","fonts/barlow-condensed-vietnamese-600.woff2","fonts/barlow-latin-400.woff2","fonts/barlow-latin-500.woff2","fonts/barlow-latin-600.woff2","fonts/barlow-vietnamese-400.woff2","fonts/barlow-vietnamese-500.woff2","fonts/barlow-vietnamese-600.woff2","fonts/narrow-h.woff2","icons/apple-180.png","icons/icon-192.png","icons/icon-512.png","icons/maskable-512.png"];
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))).then(() => self.skipWaiting()));
 });
