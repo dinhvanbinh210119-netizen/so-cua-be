@@ -3,7 +3,8 @@ import { store, sync, tab, toast, useRoute, useWatch, book, openSheet, closeShee
 import { readInvite } from "./sync.js";
 import { foundCode, installed, isIOS, isPhone } from "./platform.js";
 import { Icon, Sheets, Toast, confirmSheet } from "./ui/base.jsx";
-import { Home, MenuPage, quickAdd } from "./ui/home.jsx";
+import { Home, quickAdd } from "./ui/home.jsx";
+import { MonthPage } from "./ui/month.jsx";
 import { GrowthPage, addGrowth } from "./ui/growth.jsx";
 import { VaccinesPage, addVisit } from "./ui/vaccines.jsx";
 import { MilestonesPage } from "./ui/milestones.jsx";
@@ -16,11 +17,12 @@ import { InstallCover, InstallPage } from "./ui/install.jsx";
 import { SettingsPage, SourcesPage, applyTheme } from "./ui/settings.jsx";
 import { Start, ready } from "./ui/start.jsx";
 
-const PAGES = { home: Home, growth: GrowthPage, vaccines: VaccinesPage, menu: MenuPage, milestones: MilestonesPage, ills: IllsPage, ill: IllPage, food: FoodPage, supps: SuppsPage, export: ExportPage, family: FamilyPage, install: InstallPage, settings: SettingsPage, sources: SourcesPage };
+const PAGES = { home: Home, month: MonthPage, growth: GrowthPage, vaccines: VaccinesPage, milestones: MilestonesPage, ills: IllsPage, ill: IllPage, food: FoodPage, supps: SuppsPage, export: ExportPage, family: FamilyPage, install: InstallPage, settings: SettingsPage, sources: SourcesPage };
 
 function Nav({ page }) {
-  const item = (k, icon, t) => <button type="button" aria-current={page === k || (k === "menu" && !["home", "growth", "vaccines"].includes(page)) ? "page" : undefined} onClick={() => tab(k)}><Icon n={icon} size={24} />{t}</button>;
-  return <nav class="nav" aria-label="Các trang chính">{item("home", "house", "Hôm nay")}{item("growth", "ruler", "Cân đo")}<button type="button" class="add" aria-label="Ghi thêm" onClick={quickAdd}><span><Icon n="plus" size={28} /></span></button>{item("vaccines", "syringe", "Tiêm chủng")}{item("menu", "menu", "Mục lục")}</nav>;
+  const here = ["month", "growth", "vaccines"].includes(page) ? page : "home";
+  const item = (k, icon, t) => <button type="button" aria-current={here === k ? "page" : undefined} onClick={() => tab(k)}><Icon n={icon} size={24} />{t}</button>;
+  return <nav class="nav" aria-label="Các trang chính">{item("home", "house", "Trang chủ")}{item("month", "days", "Từng tháng")}<button type="button" class="add" aria-label="Ghi thêm" onClick={quickAdd}><span><Icon n="plus" size={28} /></span></button>{item("growth", "ruler", "Cân đo")}{item("vaccines", "syringe", "Tiêm chủng")}</nav>;
 }
 const covered = () => isPhone && !installed() && !store.meta.skip;
 

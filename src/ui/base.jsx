@@ -31,7 +31,7 @@ export function Page({ title, act, onAct, children }) {
   return (
     <main class="page">
       <header class="bar">
-        {r.i > 0 || !["growth", "vaccines", "menu"].includes(r.page) ? <button type="button" class="ib" aria-label="Quay lại" onClick={back}><Icon n="left" size={26} /></button> : <span class="ib-gap" />}
+        {r.i > 0 || !["month", "growth", "vaccines"].includes(r.page) ? <button type="button" class="ib" aria-label="Quay lại" onClick={back}><Icon n="left" size={26} /></button> : <span class="ib-gap" />}
         <h1>{title}</h1>
         {act ? <button type="button" class="link" onClick={onAct}>{act}</button> : <span class="ib" />}
       </header>

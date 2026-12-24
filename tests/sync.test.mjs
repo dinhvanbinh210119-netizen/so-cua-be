@@ -77,6 +77,16 @@ test("mất mạng vẫn ghi, có mạng thì gửi đủ", async (t) => {
   assert.equal(a.sync.state.status, "ok");
 });
 
+test("có mạng lại đúng lúc lượt gửi trước đang hỏng thì gửi lại ngay, không chờ hết giờ nghỉ", async () => {
+  const waits = [], store = createStore(memory()); let fail;
+  store.load(); store.setMeta({ who: "Bố", code: randomCode(16) });
+  const sync = createSync({ store, server: "http://kho", device: "Android", wait: (f, ms) => waits.push(ms), cancel: () => {}, fetchFn: () => new Promise((ok, no) => { fail = () => no(new Error("mất mạng")); }) });
+  const first = sync.run(); sync.soon(0); fail(); await first;
+  assert.ok(waits.at(-1) <= 2000, `chờ ${waits.at(-1)} ms`);
+  const second = sync.run(); fail(); await second;
+  assert.ok(waits.at(-1) >= 15000, "không có tín hiệu gì mới thì vẫn nghỉ như thường");
+});
+
 test("tắt app khi chưa gửi thì mở lại vẫn gửi", async (t) => {
   const { net } = await world(t);
   const a = phone(net.url, "Bố"), code = randomCode(16);

@@ -32,6 +32,12 @@ export function ageText(dob, iso) {
   if (m < 24) return d ? `${m} tháng ${d} ngày` : `${m} tháng`;
   return m % 12 ? `${Math.floor(m / 12)} tuổi ${m % 12} tháng` : `${m / 12} tuổi`;
 }
+// "11 tháng 14 ngày tuổi", dùng ở đầu trang chủ
+export function ageFull(dob, iso) {
+  if (iso < dob) return "chưa sinh";
+  const { m, d } = age(dob, iso);
+  return `${[m && `${m} tháng`, (d || !m) && `${d} ngày`].filter(Boolean).join(" ")} tuổi`;
+}
 // Tuổi lẻ theo tháng, dùng cho trục biểu đồ
 export const ageFrac = (dob, iso) => {
   const { m, d } = age(dob, iso);

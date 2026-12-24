@@ -16,7 +16,7 @@ if (fs.existsSync(at("static", "shots"))) fs.cpSync(at("static", "shots"), path.
 const font = (pkg, file, to) => fs.copyFileSync(at("node_modules", "@fontsource", pkg, "files", file), path.join(dist, "fonts", to));
 for (const w of [400, 500, 600]) for (const s of ["latin", "vietnamese"]) font("barlow", `barlow-${s}-${w}-normal.woff2`, `barlow-${s}-${w}.woff2`);
 for (const s of ["latin", "vietnamese"]) font("barlow-condensed", `barlow-condensed-${s}-600-normal.woff2`, `barlow-condensed-${s}-600.woff2`);
-font("playwrite-vn", "playwrite-vn-latin-400-normal.woff2", "playwrite-vn-400.woff2");
+fs.cpSync(at("static", "fonts"), path.join(dist, "fonts"), { recursive: true });
 
 const target = ["es2020", "safari15.4", "chrome100"];
 const js = await build({ entryPoints: [at("src", "main.jsx")], bundle: true, write: false, format: "esm", minify: !dev, target, jsx: "automatic", jsxImportSource: "preact", loader: { ".svg": "text" }, legalComments: "none", define: { __SERVER__: JSON.stringify(site.server), __APP_URL__: JSON.stringify(site.url), __BUILD__: JSON.stringify(stamp), __DEV__: String(dev) } });
@@ -30,6 +30,6 @@ const html = fs.readFileSync(at("static", "index.html"), "utf8").replace("%CSS%"
 fs.writeFileSync(path.join(dist, "index.html"), html);
 fs.copyFileSync(at("static", "manifest.webmanifest"), path.join(dist, "manifest.webmanifest"));
 fs.writeFileSync(path.join(dist, ".nojekyll"), "");
-const files = ["./", jsName, cssName, "manifest.webmanifest", ...fs.readdirSync(path.join(dist, "fonts")).map((f) => `fonts/${f}`), ...fs.readdirSync(path.join(dist, "icons")).map((f) => `icons/${f}`)];
+const files = ["./", jsName, cssName, "manifest.webmanifest", ...fs.readdirSync(path.join(dist, "fonts")).filter((f) => f.endsWith(".woff2")).map((f) => `fonts/${f}`), ...fs.readdirSync(path.join(dist, "icons")).map((f) => `icons/${f}`)];
 fs.writeFileSync(path.join(dist, "sw.js"), fs.readFileSync(at("static", "sw.js"), "utf8").replace("%BUILD%", hash(code + style + html)).replace("%FILES%", JSON.stringify(files)));
 console.log(`${out}: ${jsName} ${(code.length / 1024).toFixed(0)} KB, ${cssName} ${(style.length / 1024).toFixed(0)} KB, ${files.length} tệp ngoại tuyến`);

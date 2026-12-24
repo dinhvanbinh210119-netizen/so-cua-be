@@ -1,16 +1,18 @@
-/* Sổ y bạ: giấy trắng, dòng kẻ chấm, nét mực xanh của gia đình, thước dây vàng là điểm nhấn duy nhất. */
+/* Sổ y bạ: giấy trắng, dòng kẻ chấm, nét mực xanh của gia đình. Thước dây vàng là điểm nhấn duy nhất: đầu trang chủ và thước chọn tháng. */
 :root {
   color-scheme: light;
   --paper: #fff; --wash: #f3f5fa; --line: #d9dee9; --dots: #a9b3c9; --text: #1a2133; --soft: #5a6478;
   --ink: #2340c4; --ink-soft: #e4e9fb; --on-ink: #fff; --tape: #ffcb2e; --tape-edge: #e0a800; --tape-ink: #1a2133; --tape-red: #b5122a;
+  --head: var(--tape); --head-text: var(--tape-ink); --head-name: var(--tape-ink); --head-bad: var(--tape-red);
   --red: #c62035; --red-soft: #fce7ea; --shade: rgb(26 33 51 / .42);
-  --sans: Barlow, system-ui, sans-serif; --cond: "Barlow Condensed", Barlow, system-ui, sans-serif; --hand: "Playwrite VN", cursive;
+  --sans: Barlow, system-ui, sans-serif; --cond: "Barlow Condensed", Barlow, system-ui, sans-serif; --narrow: "So Be Narrow H", "Arial Narrow", var(--cond);
   --pad: 20px; --nav: 62px; --bot: env(safe-area-inset-bottom, 0px); --top: env(safe-area-inset-top, 0px);
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
   --paper: #10141f; --wash: #1a2030; --line: #2c3448; --dots: #55607a; --text: #e8ebf4; --soft: #9aa5bd;
   --ink: #9db0ff; --ink-soft: #232c4f; --on-ink: #10141f; --tape: #f2be2c; --tape-edge: #b98a08; --tape-ink: #171b26; --tape-red: #a30f25;
+  --head: #181e2e; --head-text: var(--text); --head-name: var(--tape); --head-bad: var(--red);
   --red: #ff8a96; --red-soft: #3a1d25; --shade: rgb(0 0 0 / .6);
 }
 * { box-sizing: border-box; margin: 0; -webkit-tap-highlight-color: transparent; }
@@ -45,17 +47,25 @@ main { padding-bottom: calc(var(--nav) + var(--bot) + 40px); }
 .nav .add span:first-child { width: 52px; height: 52px; border-radius: 50%; background: var(--ink); color: var(--on-ink); display: grid; place-items: center; }
 .kb .nav button:focus-visible { outline-offset: -4px; }
 
-/* ---------- Phần đầu trang chủ ---------- */
-.home { padding-top: var(--top); }
-.head { display: flex; align-items: flex-start; gap: 12px; padding: 16px var(--pad) 14px; }
-.head > div { flex: 1; min-width: 0; }
-.name { font: 400 25px/1.7 var(--hand); color: var(--ink); letter-spacing: 0; overflow-wrap: anywhere; padding-bottom: 5px; }
-.head p { font-size: 17px; }
+/* ---------- Đầu trang chủ: mặt thước dây ---------- */
+.head { padding: calc(var(--top) + 16px) var(--pad) 0; background: var(--head); color: var(--head-text); }
+.name { font: 400 clamp(36px, 11.8vw, 46px)/1.22 var(--narrow); letter-spacing: 0; text-transform: uppercase; text-wrap: balance; overflow-wrap: anywhere; color: var(--head-name); }
+.head-age { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.head-age p { font-size: 20px; font-weight: 600; }
+.head-age .pill { margin-block: -6px; color: inherit; }
+.head-age .pill.bad { color: var(--head-bad); }
+.head-now { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 12px; }
+.head-now span { display: block; font-size: 15px; }
+.head-now b { display: block; font: 400 40px/1.15 var(--narrow); }
+.head-now i { font: 400 17px/1 var(--sans); }
+/* Vạch thước ở mép dưới: vạch ngắn 7px, vạch dài 28px */
+.head::after { content: ""; display: block; height: 14px; margin: 12px calc(var(--pad) * -1) 0; opacity: .7; background: repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 7px) 0 100% / 100% 7px no-repeat, repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px 28px) 0 100% / 100% 13px no-repeat; }
+.home .body { padding-top: 6px; }
 .pill { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-size: 14px; color: var(--soft); }
 .pill.bad { color: var(--red); }
 
 /* ---------- Thước dây ---------- */
-.tape { position: sticky; top: var(--top); z-index: 4; height: 74px; background: var(--tape); border-block: 1px solid var(--tape-edge); color: var(--tape-ink); overflow: hidden; }
+.tape { position: sticky; top: calc(var(--top) + 56px); z-index: 4; height: 74px; background: var(--tape); border-block: 1px solid var(--tape-edge); color: var(--tape-ink); overflow: hidden; }
 .tape::before, .tape::after { content: ""; position: absolute; z-index: 1; inset-block: 0; width: 28px; pointer-events: none; }
 .tape::before { left: 0; background: linear-gradient(90deg, rgb(0 0 0 / .16), transparent); }
 .tape::after { right: 0; background: linear-gradient(270deg, rgb(0 0 0 / .16), transparent); }
@@ -272,7 +282,7 @@ details.fold > .in-f { padding: 0 0 16px; }
 .steps figure { grid-column: 1 / -1; }
 .fig { display: block; width: 100%; height: auto; margin-top: 6px; border-radius: 14px; background: var(--wash); }
 
-@media (max-width: 350px) { :root { --pad: 16px; } .tabs button { font-size: 15px; } .nav { grid-template-columns: 1fr 1fr 60px 1fr 1fr; } .nav button { font-size: 12.5px; } }
+@media (max-width: 350px) { :root { --pad: 16px; } .tabs button { font-size: 15px; } .nav { grid-template-columns: 1fr 1fr 60px 1fr 1fr; } .nav button { font-size: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
 /* ---------- Bảng số ---------- */

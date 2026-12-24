@@ -16,7 +16,7 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "screenshots": [
-    { "src": "shots/1-thang-nay.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Việc cần làm trong tháng của bé" },
+    { "src": "shots/1-trang-chu.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Tuổi, chiều cao, cân nặng mới nhất và các mục của sổ" },
     { "src": "shots/2-can-do.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Cân nặng, chiều cao so với chuẩn WHO" },
     { "src": "shots/3-tiem-chung.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Lịch tiêm chủng" },
     { "src": "shots/4-moc.jpg", "sizes": "1080x2160", "type": "image/jpeg", "form_factor": "narrow", "label": "Các mốc phát triển" }

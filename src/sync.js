@@ -62,15 +62,16 @@ export function createSync({ store, server, device, onNews = () => {}, fetchFn =
       let ok, rounds = 0;
       do { again = false; ok = await pass(); } while (ok && again && ++rounds < 20);
       return ok;
-    })().finally(() => { running = null; set({ busy: false }); plan(); });
+    })().finally(() => { running = null; set({ busy: false }); plan(again); });
     return running;
   }
   // Đang mở app thì hỏi 12 giây một lần, để yên lâu thì thưa dần, mất mạng thì lùi dần.
-  function plan() {
+  // now: có tín hiệu mới (vừa ghi, vừa có mạng lại) đúng lúc lượt trước đang hỏng thì thử lại ngay.
+  function plan(now) {
     cancel(timer);
     if (!ready() || (typeof document !== "undefined" && document.hidden) || ["key", "new"].includes(state.status)) return;
     const idle = Date.now() - touched;
-    timer = wait(run, fails ? Math.min(15000 * fails, 120000) : idle < 180000 ? 12000 : idle < 900000 ? 30000 : 120000);
+    timer = wait(run, now ? 1000 : fails ? Math.min(15000 * fails, 120000) : idle < 180000 ? 12000 : idle < 900000 ? 30000 : 120000);
   }
   const soon = (ms = 700) => { if (!ready() || running) { again = !!running; return; } cancel(timer); timer = wait(run, ms); };
 

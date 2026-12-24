@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks";
-import { book, save, openSheet, store } from "../app.js";
+import { book, route, save, openSheet, store } from "../app.js";
 import { uid } from "../store.js";
 import { addDays, ageText, diffDays, fmt, fmtShort, isDate } from "../lib/date.js";
 import { num, parseNum, signed } from "../lib/num.js";
@@ -62,7 +62,7 @@ export function GrowthSection({ m, page }) {
 }
 
 export function GrowthPage() {
-  const m = book(), [kind, setKind] = useState("w"), months = m.age.m;
+  const m = book(), [kind, setKind] = useState(route().p.kind || "w"), months = m.age.m;
   const [range, setRange] = useState(months < 12 ? 12 : months < 24 ? 24 : 60), [wl, setWl] = useState(m.age.m < 24 ? "wl" : "wh");
   const list = [...m.growth].reverse(), last = list.find((g) => g.w && g.l), z = last && last.z.wl, j = z != null && judge("wl", z);
   const twoWeeks = list[0] && diffDays(list[0].date, m.day);

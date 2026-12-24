@@ -8,7 +8,7 @@ import path from "node:path";
 import { appsScript, serve } from "./apps-script.mjs";
 import { site } from "./site.mjs";
 import { fromV1 } from "../src/lib/backup.js";
-import { addDays, addMonths, today } from "../src/lib/date.js";
+import { addDays, addMonths, ageFull, today } from "../src/lib/date.js";
 
 const pw = createRequire(process.env.SO_TOOLS || "/opt/node-tools/")("playwright");
 const ENGINE = process.env.SO_ENGINE || "chromium", only = process.argv[2], OUT = process.env.SO_OUT || `/tmp/so-e2e-${ENGINE}`;
@@ -19,7 +19,7 @@ const script = appsScript(), kho = await serve(script, { port, delay: 120 }), we
 const IPHONE = pw.devices["iPhone 14"], ANDROID = pw.devices["Pixel 7"], errs = [];
 
 // Ngày sinh bịa, luôn để bé tròn 11 tháng và vài ngày vào hôm chạy thử
-const DOB = addDays(addMonths(today(), -11), -3);
+const DOB = addDays(addMonths(today(), -11), -3), AGE = ageFull(DOB, today());
 
 async function phone(who, { device = ENGINE === "webkit" ? IPHONE : ANDROID, standalone = true, url = web.url, permissions } = {}) {
   const ctx = await browser.newContext({ locale: "vi-VN", ...device, timezoneId: "Asia/Ho_Chi_Minh", acceptDownloads: true, ...(permissions ? { permissions } : {}) });
@@ -30,6 +30,8 @@ async function phone(who, { device = ENGINE === "webkit" ? IPHONE : ANDROID, sta
   p.tap2 = async (name, o = {}) => p.getByRole("button", { name, exact: true, ...o }).first().click();
   p.nav = async (name) => p.locator(".nav").getByRole("button", { name }).click();
   p.sees = async (t, ms = 5000) => { try { await p.getByText(t).first().waitFor({ state: "visible", timeout: ms }); } catch { await p.screenshot({ path: `${OUT}/loi.png` }); throw new Error(`Không thấy "${t}" (ảnh ${OUT}/loi.png)`); } };
+  p.home = () => p.sees(AGE);
+  p.row = async (name) => p.locator(".home .row").filter({ hasText: name }).click();
   p.data = () => p.evaluate(() => Object.fromEntries(JSON.parse(localStorage.getItem("so-cua-be") || "[]").filter((r) => !r.x).map((r) => [r.id, r.d])));
   p.meta = () => p.evaluate(() => JSON.parse(localStorage.getItem("so-cua-be:may") || "{}"));
   p.settled = async () => { for (let i = 0; i < 60; i++) { if (await p.evaluate(() => { const m = JSON.parse(localStorage.getItem("so-cua-be:may")); return m.last && !JSON.parse(localStorage.getItem("so-cua-be")).some((r) => r.p); })) return; await p.waitForTimeout(100); } throw new Error("đồng bộ không xong"); };
@@ -46,41 +48,60 @@ const TESTS = {
     const a = await phone("Bố"), p = a.p;
     await newBook(p); await p.sees("Bé đã tiêm những mũi nào?");
     await p.getByText("BCG", { exact: true }).click(); await p.getByText("6 trong 1 mũi 1", { exact: true }).click(); await p.tap2("Ghi 2 mũi và mở sổ");
-    await p.sees("Tháng này, bé 11 tháng"); await p.settled();
+    await p.home(); await p.settled();
     const { code } = await p.meta(); assert.match(code, /^[A-Z2-9]{16}$/, "lập luôn sổ chung");
     const d = await p.data(); assert.equal(d["vax:bcg"].est, 1); assert.equal(d["vax:s6_1"].date, addMonths(DOB, 2)); assert.equal(d["gro:birth"].w, 3.2);
     const link = `${web.url}#gd=${code.replace(/(.{4})(?=.)/g, "$1-")}`;
     const b = await phone("Mẹ", { url: link }), q = b.p;
-    await q.sees("Sổ của Bé Thử"); await q.getByText("Mẹ", { exact: true }).click(); await q.tap2("Mở sổ"); await q.sees("Tháng này, bé 11 tháng");
+    await q.sees("Sổ của Bé Thử"); await q.getByText("Mẹ", { exact: true }).click(); await q.tap2("Mở sổ"); await q.home();
     assert.equal(new URL(q.url()).hash, "", "mã không nằm lại trên thanh địa chỉ");
-    await q.tap2("Ghi số đo"); await q.getByLabel("Cân nặng").fill("9,4"); await q.getByLabel(/Chiều cao/).fill("74.5"); await q.tap2("Lưu"); await q.sees("Đã lưu số đo"); await q.settled();
+    await q.getByRole("button", { name: "Chiều cao – chạm để ghi" }).click(); await q.getByLabel("Cân nặng").fill("9,4"); await q.getByLabel(/Chiều cao/).fill("74.5"); await q.tap2("Lưu"); await q.sees("Đã lưu số đo"); await q.settled();
     const t = Date.now(); await p.sees("Mẹ vừa ghi cân đo", 20000); console.log(`   máy kia thấy sau ${((Date.now() - t) / 1000).toFixed(1)} giây`);
-    await p.sees("9,4 kg"); assert.deepEqual(Object.values(await p.data()).find((x) => x.w === 9.4), { date: (await p.evaluate(() => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10))), w: 9.4, l: 74.5 });
-    await p.nav("Mục lục"); await p.getByRole("button", { name: /Gia đình/ }).click(); await p.sees("(máy này)"); assert.equal(await p.locator(".row", { hasText: "dùng" }).count(), 2);
+    await p.sees("9,4 kg"); await p.sees("74,5 cm"); assert.deepEqual(Object.values(await p.data()).find((x) => x.w === 9.4), { date: (await p.evaluate(() => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10))), w: 9.4, l: 74.5 });
+    await p.row("Gia đình"); await p.sees("(máy này)"); assert.equal(await p.locator(".row", { hasText: "dùng" }).count(), 2);
     await a.ctx.close(); await b.ctx.close();
+  },
+  async "trang chủ: tên bé chữ hoa hẹp, tuổi, chiều cao, cân nặng mới nhất, rồi đến các mục"() {
+    script.clear();
+    const a = await phone("Bố"), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ"); await p.home();
+    const name = p.locator("h1.name"); assert.equal(await name.innerText(), "BÉ THỬ"); assert.match(await name.evaluate((e) => getComputedStyle(e).fontFamily), /^"?So Be Narrow H/);
+    // Chữ nào font thiếu thì bề rộng sẽ đổi theo font thay thế
+    assert.equal(await p.evaluate(async () => {
+      const font = "So Be Narrow H", text = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789ÀÁẢÃẠĂẰẮẲẴẶÂẦẤẨẪẬĐÈÉẺẼẸÊỀẾỂỄỆÌÍỈĨỊÒÓỎÕỌÔỒỐỔỖỘƠỜỚỞỠỢÙÚỦŨỤƯỪỨỬỮỰỲÝỶỸỴ", c = document.createElement("canvas").getContext("2d");
+      const width = (ch, other) => { c.font = `40px "${font}", ${other}`; return c.measureText(ch).width; };
+      return (await document.fonts.load(`40px "${font}"`)).length ? [...text].filter((ch) => width(ch, "monospace") !== width(ch, "serif")).join("") : "không tải được font";
+    }), "");
+    // Chiều cao đo sau cân nặng: mỗi số lấy lần đo mới nhất của nó
+    for (const [ago, label, value] of [[35, "Cân nặng", "9,2"], [2, /Chiều cao/, "73,5"]]) { await p.tap2("Ghi thêm"); await p.getByRole("button", { name: "Cân nặng, chiều cao" }).click(); await p.getByLabel("Ngày đo").fill(addDays(today(), -ago)); await p.getByLabel(label).fill(value); await p.tap2("Lưu"); await p.sees("Đã lưu số đo"); }
+    const day = (ago) => addDays(today(), -ago).split("-").reverse(), short = (ago) => day(ago).slice(0, today().startsWith(day(ago)[2]) ? 2 : 3).join("/");
+    const lines = (await p.locator(".home").innerText()).split("\n").map((x) => x.trim()).filter(Boolean), order = ["BÉ THỬ", AGE, "Chiều cao", "73,5 cm", `đo ngày ${short(2)}`, "Cân nặng", "9,2 kg", `đo ngày ${short(35)}`, "Từng tháng", "Cân đo", "Mốc phát triển", "Tiêm chủng", "Ốm đau", "Ăn uống", "Vitamin và vi chất", "Xuất Word, Excel", "Gia đình", "Cài đặt", "Nguồn số liệu"];
+    assert.deepEqual(lines.filter((x) => order.includes(x)), order);
+    await p.getByRole("button", { name: /^Chiều cao 73,5 cm/ }).click(); assert.equal(await p.getByRole("tab", { name: "Chiều cao" }).getAttribute("aria-selected"), "true"); await p.goBack();
+    for (const [row, title = row] of [["Từng tháng"], ["Cân đo"], ["Mốc phát triển"], ["Tiêm chủng"], ["Ốm đau"], ["Ăn uống"], ["Vitamin và vi chất"], ["Xuất Word, Excel"], ["Gia đình"], ["Cài đặt"], ["Nguồn số liệu"]]) { await p.home(); await p.row(row); assert.equal(await p.locator(".bar h1").innerText(), title); await p.goBack(); }
+    await a.ctx.close();
   },
   async "mất mạng vẫn mở được app và ghi, có mạng lại thì tự gửi"() {
     script.clear();
     const a = await phone("Bố"), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ"); await p.settled();
     if (ENGINE === "chromium") await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1));
     await p.waitForTimeout(600); kho.down(true); await a.ctx.setOffline(true);
-    if (ENGINE === "chromium") { await p.reload(); await p.sees("Tháng này, bé 11 tháng"); }
-    await p.tap2("Ghi lần ốm"); await p.getByRole("button", { name: "Sốt", exact: true }).click(); await p.tap2("Lưu"); await p.sees("Bé đang ốm: Sốt"); await p.sees("Chưa có mạng", 30000);
+    if (ENGINE === "chromium") { await p.reload(); await p.home(); }
+    await p.tap2("Ghi thêm"); await p.getByRole("button", { name: "Lần ốm mới" }).click(); await p.getByRole("button", { name: "Sốt", exact: true }).click(); await p.tap2("Lưu"); await p.sees("Đang ốm: Sốt"); await p.sees("Chưa có mạng", 30000);
     kho.down(false); await a.ctx.setOffline(false); await p.evaluate(() => dispatchEvent(new Event("online"))); await p.settled(); await p.sees("Đã đồng bộ");
     assert.ok([...script.props.keys()].some((k) => k.startsWith("r:ill:"))); await a.ctx.close();
   },
   async "nút Back về đúng trang, xóa rồi hoàn tác"() {
     script.clear();
     const a = await phone("Bố"), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ");
-    await p.nav("Tiêm chủng"); await p.getByRole("tab", { name: "Theo bệnh" }).click(); await p.nav("Mục lục"); await p.getByRole("button", { name: /Ăn uống/ }).click(); await p.getByRole("tab", { name: "Món đã thử" }).click();
+    await p.nav("Tiêm chủng"); await p.getByRole("tab", { name: "Theo bệnh" }).click(); await p.nav("Từng tháng"); await p.sees("Tháng này, bé 11 tháng"); await p.goBack(); await p.home(); await p.row("Ăn uống"); await p.getByRole("tab", { name: "Món đã thử" }).click();
     await p.getByRole("button", { name: "Chuối", exact: true }).click(); await p.getByText("Thích", { exact: true }).click(); await p.tap2("Lưu"); await p.sees("Bé đã thử 1 món");
     await p.getByRole("button", { name: "Chuối", exact: true }).click(); await p.tap2("Xóa"); await p.sees("Bé đã thử 0 món"); await p.tap2("Hoàn tác"); await p.sees("Bé đã thử 1 món");
-    await p.goBack(); await p.sees("Xuất Word, Excel"); await p.goBack(); await p.sees("Tháng này, bé 11 tháng");
-    await p.nav("Mục lục"); await p.getByRole("button", { name: /Cài đặt/ }).click(); await p.nav("Cân đo"); await p.sees("Các lần đo"); await p.goBack(); await p.sees("Tháng này, bé 11 tháng"); await a.ctx.close();
+    await p.goBack(); await p.home(); await p.sees("Đã thử 1 món");
+    await p.row("Cài đặt"); await p.nav("Cân đo"); await p.sees("Các lần đo"); await p.goBack(); await p.home(); await a.ctx.close();
   },
   async "thước dây đổi tháng, trang tháng đổi theo"() {
     script.clear();
-    const a = await phone("Bố"), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ"); const tape = p.getByRole("slider");
+    const a = await phone("Bố"), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ"); await p.nav("Từng tháng"); const tape = p.getByRole("slider");
     assert.equal(await tape.getAttribute("aria-valuenow"), "11");
     await p.locator(".tick").nth(9).click(); await p.sees("Lúc bé 9 tháng"); await p.waitForTimeout(500);
     const mid = () => p.evaluate(() => { const b = document.querySelector(".tape").getBoundingClientRect(), t = [...document.querySelectorAll(".tick")].map((x) => x.getBoundingClientRect()), c = b.x + b.width / 2; const i = t.findIndex((r) => r.x <= c && r.right > c); return [i, Math.abs(t[i].x + t[i].width / 2 - c)]; });
@@ -88,7 +109,7 @@ const TESTS = {
     await p.locator(".tape-s").evaluate((e) => { e.scrollLeft = 56 * 24; }); await p.sees("Khi bé 24 tháng"); await p.sees("Chạy"); await p.waitForTimeout(400); [i, off] = await mid(); assert.equal(i, 24); assert.ok(off < 1.5);
     await p.tap2("Về tháng này"); await p.sees("Tháng này, bé 11 tháng"); await p.waitForTimeout(700); assert.equal((await mid())[0], 11);
     await p.locator(".tape-s").evaluate((e) => { e.scrollLeft = 99999; }); await p.sees("Khi bé 60 tháng"); await p.waitForTimeout(400); assert.equal((await mid())[0], 60);
-    await p.nav("Cân đo"); await p.goBack(); await p.sees("Khi bé 60 tháng"); await a.ctx.close();
+    await p.nav("Cân đo"); await p.goBack(); await p.home(); await p.nav("Từng tháng"); await p.sees("Khi bé 60 tháng"); await a.ctx.close();
   },
   async "ghi buổi tiêm, hẹn ngày, đổi cách tiêm"() {
     script.clear();
@@ -103,8 +124,8 @@ const TESTS = {
     script.clear();
     const old = { v: 1, baby: { name: "Bé Cũ", dob: DOB, sex: "female" }, growth: [{ id: "g1", date: "2026-10-10", weight: "8.6", length: "71.5", note: "đo ở trạm <xá> & \"nhà\"" }, { id: "g2", date: "2026-11-10", weight: "8.9", length: "73" }], motor: { w_sit: "2026-07-20" }, ms: {}, vax: { bcg: { s: "done", date: "2026-01-11" } }, customVax: [], ill: [{ id: "i1", name: "Sốt mọc răng", start: "2026-08-10", end: "2026-08-12", temp: "38,5" }], foods: [{ id: "f1", food: "Cháo cá", date: "2026-07-20", react: "allergy" }], supps: { vitd: { on: true, note: "2 giọt" } } };
     const a = await phone("Bố"), p = a.p; await p.locator("input[type=file]").setInputFiles({ name: "so.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(old)) });
-    await p.sees("Sổ của Bé Cũ"); await p.getByText("Bố", { exact: true }).click(); await p.tap2("Mở sổ"); await p.sees("Tháng này, bé 11 tháng"); assert.equal(Object.keys(await p.data()).length, Object.keys(fromV1(old)).length);
-    await p.nav("Mục lục"); await p.getByRole("button", { name: /Xuất Word, Excel/ }).click();
+    await p.sees("Sổ của Bé Cũ"); await p.getByText("Bố", { exact: true }).click(); await p.tap2("Mở sổ"); await p.home(); assert.equal(Object.keys(await p.data()).length, Object.keys(fromV1(old)).length);
+    await p.row("Xuất Word, Excel");
     for (const [label, ext] of [["Excel", "xlsx"], ["Word", "docx"]]) {
       await p.locator(".opts").getByText(label, { exact: true }).click();
       if (ENGINE === "webkit") await p.evaluate(() => { navigator.canShare = () => false; });
@@ -156,11 +177,11 @@ const TESTS = {
   async "iPhone đổi mã rồi mở lại từ biểu tượng cũ thì không hỏi lại"() {
     script.clear();
     const a = await phone("Bố", { device: IPHONE }), p = a.p; await newBook(p); await p.tap2("Để sau, mở sổ"); await p.settled(); const { code } = await p.meta(), icon = `${web.url}#gd=${code}`;
-    await p.nav("Mục lục"); await p.getByRole("button", { name: /Gia đình/ }).click(); await p.tap2("Đổi mã mời"); await p.locator("dialog").getByRole("button", { name: "Đổi mã" }).click(); await p.sees("Đã đổi mã");
+    await p.row("Gia đình"); await p.tap2("Đổi mã mời"); await p.locator("dialog").getByRole("button", { name: "Đổi mã" }).click(); await p.sees("Đã đổi mã");
     const now = (await p.meta()).code; assert.notEqual(now, code);
-    await p.goto("about:blank"); await p.goto(icon); await p.sees("Tháng này, bé 11 tháng"); await p.waitForTimeout(700); assert.equal(await p.locator("dialog").count(), 0); assert.equal((await p.meta()).code, now);
-    await p.nav("Mục lục"); await p.getByRole("button", { name: /Gia đình/ }).click(); await p.tap2("Thôi dùng chung trên máy này"); await p.locator("dialog").getByRole("button", { name: "Thôi dùng chung" }).click(); await p.sees("Máy này đã thôi dùng chung");
-    await p.goto("about:blank"); await p.goto(`${web.url}#gd=${now}`); await p.sees("Tháng này, bé 11 tháng"); await p.waitForTimeout(700); assert.equal(await p.locator("dialog").count(), 0); assert.equal((await p.meta()).code, undefined); await a.ctx.close();
+    await p.goto("about:blank"); await p.goto(icon); await p.home(); await p.waitForTimeout(700); assert.equal(await p.locator("dialog").count(), 0); assert.equal((await p.meta()).code, now);
+    await p.row("Gia đình"); await p.tap2("Thôi dùng chung trên máy này"); await p.locator("dialog").getByRole("button", { name: "Thôi dùng chung" }).click(); await p.sees("Máy này đã thôi dùng chung");
+    await p.goto("about:blank"); await p.goto(`${web.url}#gd=${now}`); await p.home(); await p.waitForTimeout(700); assert.equal(await p.locator("dialog").count(), 0); assert.equal((await p.meta()).code, undefined); await a.ctx.close();
   },
   async "link sai mã thì báo rõ và cho quay lại"() {
     script.clear();

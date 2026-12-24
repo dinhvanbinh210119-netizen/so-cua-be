@@ -1,4 +1,4 @@
-import { useRef, useState } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
 import { book, save, openSheet, store, sync, toast, go } from "../app.js";
 import { ageText, dateOf, fmt, today } from "../lib/date.js";
 import { num, parseNum } from "../lib/num.js";
@@ -52,11 +52,14 @@ function WhoSheet() {
 }
 
 /* ---------- Giao diện ---------- */
+let bar = "--paper";
 export function applyTheme() {
-  const t = store.meta.theme || "auto", dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches);
-  document.documentElement.dataset.theme = dark ? "dark" : "light";
-  document.querySelector("meta[name=theme-color]").content = dark ? "#10141f" : "#ffffff";
+  const t = store.meta.theme || "auto", dark = t === "dark" || (t === "auto" && matchMedia("(prefers-color-scheme: dark)").matches), root = document.documentElement;
+  root.dataset.theme = dark ? "dark" : "light";
+  document.querySelector("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue(bar).trim();
 }
+// Thanh giờ và pin của điện thoại ăn theo màu ở đầu trang đang mở
+export const useBarColor = (name) => useLayoutEffect(() => { bar = name; applyTheme(); return () => { bar = "--paper"; applyTheme(); }; }, []);
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", applyTheme);
 
 /* ---------- Sao lưu ---------- */
